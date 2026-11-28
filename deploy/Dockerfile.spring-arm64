@@ -1,0 +1,12 @@
+# Local architecture adaptation; the upstream application JAR is unchanged.
+# /legal retains the upstream license and notice files.
+ARG SOURCE_IMAGE
+FROM --platform=linux/amd64 ${SOURCE_IMAGE} AS upstream
+FROM eclipse-temurin:17-jre-noble@sha256:f4d76b83238f78f32457e6b5cdc4423cfccf87eb96cfd24d1d3111310428b0ef
+WORKDIR /service
+COPY --from=upstream /service/app.jar /service/app.jar
+COPY --from=upstream /legal /legal
+ENV JAVA_TOOL_OPTIONS="-Xms64m -Xmx384m"
+USER 100:101
+EXPOSE 4243
+ENTRYPOINT ["java", "-jar", "/service/app.jar"]

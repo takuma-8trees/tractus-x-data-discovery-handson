@@ -1,0 +1,9 @@
+{
+  "umbrellaRepository": "https://github.com/eclipse-tractusx/tractus-x-umbrella.git",
+  "umbrellaCommit": "4a742d58e53e6d0b9218c8a08fb3e2b85a5719a0",
+  "helmStaticValidationVersion": "v3.19.0",
+  "kindVersion": "v0.33.0",
+  "kindNodeImage": "kindest/node:v1.34.11@sha256:44e222ee2132dab25ff87301682f89eb82c7880ea3a1bf543bfe9708fd08d67d",
+  "ingressNginxChart": "4.14.5",
+  "status": "end-to-end verified on Linux ARM64; run/up.sh generates local evidence/test-results.json"
+}

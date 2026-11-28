@@ -1,0 +1,11 @@
+controller:
+  admissionWebhooks:
+    enabled: false
+  ingressClassResource:
+    default: true
+  service:
+    enableHttps: false
+    nodePorts:
+      http: 30080
+    type: NodePort
+  watchIngressWithoutClass: true

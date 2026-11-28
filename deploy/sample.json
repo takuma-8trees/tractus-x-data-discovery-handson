@@ -1,0 +1,26 @@
+{
+  "partId": "P-001",
+  "providerBpn": "BPNL000000000001",
+  "consumerBpn": "BPNL000000000002",
+  "shellId": "urn:uuid:7d98b9ae-6eab-4ebd-ab49-786d2a3d0b22",
+  "submodelId": "urn:uuid:f152bb43-d416-4545-b9a8-8c4e44149fac",
+  "semanticId": "urn:samm:io.catenax.part_as_planned:2.0.0#PartAsPlanned",
+  "dtrAsset": "lab-dtr",
+  "submodelAsset": "lab-part-as-planned",
+  "data": {
+    "catenaXId": "urn:uuid:7d98b9ae-6eab-4ebd-ab49-786d2a3d0b22",
+    "partTypeInformation": {
+      "manufacturerPartId": "P-001",
+      "classification": "product",
+      "nameAtManufacturer": "Cooling housing P-001"
+    },
+    "partSitesInformationAsPlanned": [
+      {
+        "functionValidUntil": "2027-12-31T00:00:00Z",
+        "catenaXsiteId": "BPNS1234567890ZZ",
+        "function": "production",
+        "functionValidFrom": "2026-01-01T00:00:00Z"
+      }
+    ]
+  }
+}

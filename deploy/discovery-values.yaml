@@ -1,0 +1,56 @@
+# Linux ARM64 lab overlay. Apply AFTER the upstream IdentityHub profile.
+# All credentials inherited from upstream are local demonstration credentials.
+portal:
+  enabled: true
+centralidp:
+  enabled: true
+sharedidp:
+  enabled: true
+discoveryfinder:
+  enabled: true
+bpndiscovery:
+  enabled: true
+  bpndiscovery:
+    discoveryfinderClient:
+      baseUrl: http://semantics.tx.test/discoveryfinder
+    readinessProbe:
+      initialDelaySeconds: 5
+    bpndiscoveryEndpoint:
+      endpointAddress: http://semantics.tx.test/bpndiscovery/api/v1.0/administration/connectors/bpnDiscovery
+      documentation: http://semantics.tx.test/bpndiscovery/swagger-ui/index.html
+pgadmin4:
+  enabled: false
+tractusx-issuerservice:
+  attestationClaimSeeding:
+    sql: |
+      INSERT INTO custom_attestation_claims
+      (holder_id,holder_identifier,member_of,bpn,group_name,use_case,contract_template,contract_version,created_date,last_modified_date)
+      SELECT 'did:web:' || party || '.local:identityhub:' || bpn,
+             'did:web:' || party || '.local:identityhub:' || bpn,
+             'Catena-X',bpn,'UseCaseFramework','DataExchangeGovernance',
+             'https://example.org/temp-1','1.0',
+             EXTRACT(EPOCH FROM NOW())::BIGINT * 1000,EXTRACT(EPOCH FROM NOW())::BIGINT * 1000
+      FROM (VALUES ('provider','BPNL000000000001'),('consumer','BPNL000000000002')) AS parties(party,bpn)
+      ON CONFLICT (holder_id) DO NOTHING;
+edc-provider:
+  tx-data-provider:
+    seedTestdata: false
+    digital-twin-bundle:
+      enabled: true
+      digital-twin-registry:
+        registry:
+          dataSource:
+            url: jdbc:postgresql://dtr-postgresql:5432/dtr
+      postgresql:
+        fullnameOverride: dtr-postgresql
+        primary:
+          persistence:
+            enabled: false
+    data-persistence-layer-bundle:
+      enabled: true
+edc-consumer:
+  tx-data-provider:
+    digital-twin-bundle:
+      enabled: false
+    data-persistence-layer-bundle:
+      enabled: false

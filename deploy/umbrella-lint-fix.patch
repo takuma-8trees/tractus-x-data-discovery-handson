@@ -1,0 +1,80 @@
+diff --git a/charts/umbrella/Chart.yaml b/charts/umbrella/Chart.yaml
+index 698e94b..c00caa4 100644
+--- a/charts/umbrella/Chart.yaml
++++ b/charts/umbrella/Chart.yaml
+@@ -28,7 +28,7 @@ sources:
+   - https://github.com/eclipse-tractusx/tractus-x-umbrella
+ 
+ type: application
+-version: 26.06.01
++version: 26.06.02-lab.1
+ 
+ # when adding or updating versions of dependencies, also update list under /docs/user/common/installation.md
+ dependencies:
+diff --git a/charts/umbrella/templates/post-install-issuer-custom-attestation-claims-seeding.yaml b/charts/umbrella/templates/post-install-issuer-custom-attestation-claims-seeding.yaml
+index c3ac81d..e6c08c9 100644
+--- a/charts/umbrella/templates/post-install-issuer-custom-attestation-claims-seeding.yaml
++++ b/charts/umbrella/templates/post-install-issuer-custom-attestation-claims-seeding.yaml
+@@ -17,7 +17,6 @@
+ #
+ # SPDX-License-Identifier: Apache-2.0
+ # #############################################################################
+----
+ {{- $issuerCfg := (get .Values "tractusx-issuerservice") | default dict -}}
+ {{- $seedCfg := (get $issuerCfg "attestationClaimSeeding") | default dict -}}
+ {{- $issuerPostgresqlCfg := (get $issuerCfg "postgresql") | default dict -}}
+@@ -31,7 +30,7 @@
+ {{- $sql := (get $seedCfg "sql") | default "" -}}
+ {{- $fallbackUser := (get $issuerPostgresqlAuthCfg "username") | default "user" -}}
+ {{- $fallbackDb := (get $issuerPostgresqlAuthCfg "database") | default "issuer" -}}
+-{{- $fallbackPassword := (get $issuerPostgresqlAuthCfg "password") | default "" -}}
++{{- $fallbackPassword := (get $issuerPostgresqlAuthCfg "password") | default "" }}
+ apiVersion: v1
+ kind: ServiceAccount
+ metadata:
+@@ -136,7 +135,6 @@ spec:
+             - /bin/sh
+             - -ec
+             - |
+-              set -x
+               echo "Starting custom attestation claims seeding..."
+               
+               if [ ! -s /scripts/seed.sql ]; then
+@@ -157,7 +155,6 @@ spec:
+               
+               echo "Executing SQL inside pod..."
+               kubectl exec -i "${POD_NAME}" -- sh -ec '
+-                set -x
+                 PSQL_USER="{{ $fallbackUser }}"
+                 PSQL_DB="{{ $fallbackDb }}"
+                 PSQL_PASSWORD="{{ $fallbackPassword }}"
+@@ -169,6 +166,13 @@ spec:
+                 
+                 echo "Connecting to ${PSQL_DB}@${POD_NAME} as ${PSQL_USER}..."
+                 export PGPASSWORD="${PSQL_PASSWORD}"
++                # PostgreSQL readiness precedes the issuer runtime migration.
++                attempts=0
++                until [ "$(psql -At -h localhost -U "${PSQL_USER}" -d "${PSQL_DB}" -c "SELECT to_regclass('\''public.custom_attestation_claims'\'') IS NOT NULL")" = "t" ]; do
++                  attempts=$((attempts + 1))
++                  [ "$attempts" -lt 60 ] || { echo "Issuer schema not ready"; exit 1; }
++                  sleep 5
++                done
+                 
+                 psql -v ON_ERROR_STOP=1 -h localhost -U "${PSQL_USER}" -d "${PSQL_DB}" 2>&1 || {
+                   echo "ERROR: psql command failed with exit code $?"
+diff --git a/docs/README.md b/docs/README.md
+index f793238..fde6bda 100644
+--- a/docs/README.md
++++ b/docs/README.md
+@@ -128,6 +128,11 @@ Kept for traceability; **not relevant for current deployments**.
+ 
+ ## NOTICE
+ 
++Local lab adaptation (not an upstream release): the issuer attestation hook preserves
++the YAML boundary before `apiVersion`, waits for the issuer's
++`custom_attestation_claims` table, and avoids shell tracing of credentials.
++The laboratory chart version is `26.06.02-lab.1`.
++
+ This work is licensed under the [CC-BY-4.0](https://creativecommons.org/licenses/by/4.0/legalcode).
+ 
+ - SPDX-License-Identifier: CC-BY-4.0

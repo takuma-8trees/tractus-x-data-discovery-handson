@@ -1,0 +1,10 @@
+/.tools/
+/upstream/
+/article/
+/evidence/
+/.state/
+/.state-*/
+/.state-before-rebuild/
+/evidence/private/
+.env
+__pycache__/
