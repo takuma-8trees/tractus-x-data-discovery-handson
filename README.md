@@ -18,7 +18,7 @@
 
 ## 実測環境
 
-今回のハンズオンはARM64を対象とします。再現手順の基準はWindows ARM64上のWSL2 Ubuntuで、1台のマシン内のkindクラスタに配置します。ほかのARM64環境での再現は未確認です。
+デプロイ（サービスを配置して起動する作業）は、CPUアーキテクチャに応じて手順を選びます。起動後の探索・取得・検証手順は共通です。再現手順の基準はWindows ARM64上のWSL2 Ubuntuで、1台のマシン内のkindクラスタに配置します。ほかのARM64環境での再現は未確認です。
 
 | 項目 | 検証した環境 |
 |---|---|
@@ -34,7 +34,7 @@
 
 初回の検証後、kindノードのDockerメモリ表示は約6.0 GiBでした。最小必要量の保証ではありません。イメージ取得用のディスク容量とインターネット接続も必要です。
 
-現在のスクリプトは**Linux ARM64用**で、amd64では未検証です。一部の公式イメージがamd64のみのため、公式JARとライセンス類を保持してARM64のJREに載せ替えています。公式配布ARM64イメージではありません。DTR・探索サービスはJava 17、IdentityHub・Issuerは元のJava 23、BDRSはJava 25です。digestは[固定イメージ設定](deploy/image-pins.json)とビルドスクリプトに固定しています。
+**ARM64は通し動作確認済み、amd64は配置設定の検証のみで実機未検証です。** ARM64では一部イメージを載せ替え、amd64では固定した公式イメージを利用します。一部の公式イメージがamd64のみのため、公式JARとライセンス類を保持してARM64のJREに載せ替えています。公式配布ARM64イメージではありません。DTR・探索サービスはJava 17、IdentityHub・Issuerは元のJava 23、BDRSはJava 25です。digestは[固定イメージ設定](deploy/image-pins.json)とビルドスクリプトに固定しています。
 
 ## 配置と実験上の簡略化
 
@@ -59,20 +59,44 @@ cd tractus-x-data-discovery-handso
 
 構築と実験の間はUbuntuターミナルを開いたままにしてください。今回の環境では短い`wsl --exec`呼び出しだけで操作すると、呼び出しの合間にWSLが終了・再起動し、kindコンテナの停止が観測されました。WSL内の`/tmp`も作業資材の保管場所には使いません。
 
+### CPUを確認し、どちらか一方を選ぶ
+
 ```bash
-bash run/prepare.sh
-bash run/up.sh
+uname -m
+docker info --format '{{.Architecture}}'
 ```
 
-`prepare.sh`は固定ソース取得、局所パッチ、依存Chart取得、ARMイメージのビルドを行います。kindはプロジェクト内`.tools/linux/`に配置します。`up.sh`はクラスタ、Ingress、DNS、サービス、資格情報、データを設定し、最後にテストを実行します。Kubeconfigは`.state/kubeconfig`に分離します。
+Ubuntu側とDocker側の両方を確認します。`aarch64`または`arm64`ならARM64、`x86_64`または`amd64`ならamd64です。両者が異なる場合はここで止め、同じCPUのローカルDockerを使ってください。
 
-ARM64イメージのビルドキャッシュを使わずに準備を確認する場合は、`LAB_BUILD_NO_CACHE=1 bash run/prepare.sh`を実行します。公式のベースイメージのレイヤーはDocker内で再利用され得ます。固定digestは`deploy/image-pins.json`に含めています。過去の検証記録がなくても起動できます。
+### A ARM64のデプロイ手順
+
+一部の公式JavaアプリケーションをARM64向けに載せ替えてから起動します。
+
+```bash
+LAB_ARCH=arm64 bash run/prepare.sh
+LAB_ARCH=arm64 bash run/up.sh
+```
+
+### B amd64のデプロイ手順（実機未検証）
+
+ARM64用の載せ替え・ビルド・読み込みを省き、amd64の公式イメージを使って起動します。
+
+```bash
+LAB_ARCH=amd64 bash run/prepare.sh
+LAB_ARCH=amd64 bash run/up.sh
+```
+
+`LAB_ARCH`は、このコマンドで使う対象CPUを明示する指定です。スクリプトが手順を自動選択することはありません。選択と実環境が違う場合は処理を停止します。どちらの手順も、成功したら次の「手元で結果を確かめる」へ進みます。
+
+`prepare.sh`は固定ソース取得、局所パッチ、依存Chart取得、ARM64手順の場合のみ載せ替えイメージのビルドを行います。kindはプロジェクト内`.tools/linux/`に配置します。`up.sh`はクラスタ、Ingress、DNS、サービス、資格情報、データを設定し、最後にテストを実行します。Kubeconfigは`.state/kubeconfig`に分離します。
+
+ARM64イメージのビルドキャッシュを使わずに準備を確認する場合は、`LAB_ARCH=arm64 LAB_BUILD_NO_CACHE=1 bash run/prepare.sh`を実行します。公式のベースイメージのレイヤーはDocker内で再利用され得ます。固定digestは`deploy/image-pins.json`に含めています。過去の検証記録がなくても起動できます。
 
 [Umbrellaパッチ](deploy/umbrella-lint-fix.patch)はYAML改行、IssuerのDBスキーマ待機、秘密値のシェルトレースを修正します。[後処理](run/post-render.py)はイメージ固定、ARM置換、リソース調整、DTR Ingressの不正なTLS分岐の回避などを行います。
 
 失敗時は原因を確認してから`up.sh`を再実行します。`.state/`には資格情報があるので公開しません。`repair-initial-participants.py`は初期調査の復旧記録用で、通常の起動には使いません。
 
-## 手元で結果を確かめる
+## 手元で結果を確かめる（CPU共通）
 
 ```bash
 python3 run/discover.py --part-id P-001 \
@@ -113,7 +137,9 @@ BDRSと開発用Vaultはインメモリで、DBの永続ボリュームも無効
 
 ```bash
 mv .state ".state-before-rebuild-$(date +%Y%m%d-%H%M%S)"
-bash run/up.sh
+LAB_ARCH=arm64 bash run/up.sh
 ```
+
+amd64の場合は、最後の行を`LAB_ARCH=amd64 bash run/up.sh`に置き換えます。
 
 退避先の`.state-*`もGit管理対象外です。古いIssuer APIキーを使い回さず、資格情報と登録データを新しいクラスタ用に作成します。

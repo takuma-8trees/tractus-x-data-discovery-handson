@@ -2,6 +2,8 @@
 set -euo pipefail
 lab_root=$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")/.." && pwd)
 cd "$lab_root"
+LAB_ARCH=$(python3 run/lab_arch.py)
+export LAB_ARCH
 export PATH="$lab_root/.tools/linux:$PATH"
 export KUBECONFIG="$lab_root/.state/kubeconfig"
 mkdir -p .state evidence

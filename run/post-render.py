@@ -1,21 +1,27 @@
 #!/usr/bin/env python3
-"""Pin audited ARM64 images and use local JVM architecture adaptations."""
+"""Select architecture-specific image pins; adapt JVM images only on ARM64."""
 import json
+import os
 import pathlib
 import re
 import sys
 import yaml
 
 root = pathlib.Path(__file__).resolve().parents[1]
-mapping = json.loads((root / 'deploy/image-pins.json').read_text())
+arch = os.environ.get('LAB_ARCH')
+if arch not in {'arm64', 'amd64'}:
+    raise SystemExit('Set LAB_ARCH=arm64 or LAB_ARCH=amd64 explicitly.')
+mapping = json.loads((root / 'deploy/image-pins.json').read_text())[arch]
 for name, version in [('sldt-digital-twin-registry', '0.12.0'), ('sldt-bpn-discovery', '0.6.1'),
                       ('sldt-discovery-finder', '0.6.1'), ('identityhub', '0.3.2'),
                       ('issuerservice', '0.3.2'), ('bdrs-server-memory', '0.6.0')]:
     for prefix in ('tractusx/', 'docker.io/tractusx/'):
-        mapping[f'{prefix}{name}:{version}'] = f'tractus-lab/{name}:{version}-arm64'
+        key = f'{prefix}{name}:{version}'
+        if arch == 'arm64':
+            mapping[key] = f'tractus-lab/{name}:{version}-arm64'
+        else:
+            mapping[key] = mapping.get(f'tractusx/{name}:{version}', mapping.get(f'docker.io/tractusx/{name}:{version}'))
 mapping['docker.io/bitnami/postgresql:15.4.0-debian-11-r45'] = mapping['docker.io/bitnamilegacy/postgresql:15.4.0-debian-11-r45']
-pgdigest = 'sha256:5d1822a7565aecbf17323dd54754ab8b832963e62b9512f465c2f155db9262dd'
-mapping['docker.io/postgres:18.0@sha256:1ffc019dae94eca6b09a49ca67d37398951346de3c3d0cfe23d8d4ca33da83fb'] = 'docker.io/postgres:18.0@' + pgdigest
 
 def quantity(value):
     match = re.fullmatch(r'([0-9.]+)([A-Za-z]*)', str(value))
@@ -41,7 +47,8 @@ def visit(value):
             requests['cpu'] = str(min(.05, quantity(limits.get('cpu', '.05'))))
             requests['memory'] = str(int(min(96 * 1024**2, quantity(limits.get('memory', '96Mi')))))
             image = value['image']
-            if any(word in image for word in ('edc-controlplane', 'edc-dataplane', 'tractus-lab/', 'simple-data-backend')):
+            if any(word in image for word in ('edc-controlplane', 'edc-dataplane', 'tractus-lab/', 'simple-data-backend',
+                                              'sldt-', 'identityhub:', 'issuerservice:', 'bdrs-server-memory:')):
                 env = value.get('env') or []
                 value['env'] = env
                 env[:] = [entry for entry in env if entry.get('name') != 'JAVA_TOOL_OPTIONS']
