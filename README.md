@@ -20,7 +20,7 @@
 
 ## ライセンス
 
-上流由来のコードはApache-2.0、ドキュメントはCC-BY-4.0など、それぞれの元のライセンスを維持します。詳細は [NOTICE.md](NOTICE.md) と [LICENSE-upstream-APACHE-2.0.txt](LICENSE-upstream-APACHE-2.0.txt) を参照してください。独立実装のライセンスは上流由来部分の切り分け確認後に明示します。
+上流由来のコードはApache-2.0、ドキュメントはCC-BY-4.0など、それぞれの元のライセンスを維持します。詳細は [NOTICE.md](NOTICE.md) と [LICENSE-upstream-APACHE-2.0.txt](LICENSE-upstream-APACHE-2.0.txt) を参照してください。独立して作成した構築・起動、ARM64向けパッケージング、探索・検証スクリプトおよび設定の独自実装部分は [MIT License](LICENSE-MIT.txt) で提供します。公式Umbrellaのパッチ（`deploy/umbrella-lint-fix.patch`）の上流由来コードはApache-2.0を維持し、公式API例・設定・サンプルデータ等の転用・改変部分にもそれぞれの元のライセンスを適用します。MITは上流由来部分のライセンスを変更するものではありません。
 
 **2026-11-28：Windows ARM64 / WSL2 Ubuntuで、初回準備から探索・取得までの通し実行を確認済み。** Docker内の公式ベースイメージのレイヤーと導入済みツールは再利用しています。`article/`と検証記録の`evidence/`はリポジトリに含めません。実行時には`evidence/`を自動作成し、今回の実行結果を保存します。
 
