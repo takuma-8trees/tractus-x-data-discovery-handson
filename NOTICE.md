@@ -8,3 +8,7 @@ This local lab integrates Eclipse Tractus-X software. It is not a certified or p
 - Each dependent container and Helm chart retains its own license. The use of the Umbrella chart does not make every dependency Apache-2.0. In particular, inspect the license of the pinned HashiCorp Vault distribution before redistribution.
 
 No container images, generated credentials or upstream repositories are published by this workspace.
+
+## License of original lab implementation
+
+Independently authored portions of the lab's setup, orchestration, ARM64 packaging, discovery and verification scripts and configuration are provided under the [MIT License](LICENSE-MIT.txt). Upstream-derived code, API examples, Helm configurations, patches and sample data retain their applicable upstream licenses and notices; the MIT license does not replace those terms. In particular, `deploy/umbrella-lint-fix.patch` retains Apache-2.0 for its upstream-derived code. Where a file contains both original and upstream-derived material, MIT applies only to the independently authored portions that may be licensed separately, subject to the upstream license requirements.
