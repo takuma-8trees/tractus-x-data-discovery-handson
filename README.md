@@ -1,5 +1,27 @@
 # 部品の識別子からデータを発見する：Tractus-Xハンズオン
 
+詳細な構築・操作手順についてはNTT DATA TECHの該当記事をご覧ください。以下には記事への移管確認まで、既存の実行手順・検証上の注意事項も残しています。
+
+## 参考元
+
+- [Eclipse Tractus-X Umbrella（固定コミット）](https://github.com/eclipse-tractusx/tractus-x-umbrella/tree/4a742d58e53e6d0b9218c8a08fb3e2b85a5719a0)
+- [バージョン設定](deploy/versions.json)、[イメージ固定設定](deploy/image-pins.json)、[出典とライセンス](NOTICE.md)
+
+## 既存ソフトウェアの利用範囲
+
+公式Umbrellaと各サービス、API例、Helm設定、PartAsPlannedサンプル構造を利用します。一部公式JavaアプリケーションはJARとライセンス文書を保持し、ARM64のJREに載せ替えています。公式ARM64配布物ではありません。
+
+## 本リポジトリでの変更・追加内容
+
+- `deploy/umbrella-lint-fix.patch`：上流テンプレートの局所修正。
+- `deploy/`、`run/`：ローカル構成、ARM64向け再パッケージ、初期データ投入、探索・取得・検証を行うハンズオン資材。上流由来のAPI例や設定・サンプルの改変を含みます。
+
+本番向け構成や認証済みデータスペースではありません。
+
+## ライセンス
+
+上流由来のコードはApache-2.0、ドキュメントはCC-BY-4.0など、それぞれの元のライセンスを維持します。詳細は [NOTICE.md](NOTICE.md) と [LICENSE-upstream-APACHE-2.0.txt](LICENSE-upstream-APACHE-2.0.txt) を参照してください。独立実装のライセンスは上流由来部分の切り分け確認後に明示します。
+
 **2026-11-28：Windows ARM64 / WSL2 Ubuntuで、初回準備から探索・取得までの通し実行を確認済み。** Docker内の公式ベースイメージのレイヤーと導入済みツールは再利用しています。`article/`と検証記録の`evidence/`はリポジトリに含めません。実行時には`evidence/`を自動作成し、今回の実行結果を保存します。
 
 ## 体験すること
@@ -53,8 +75,8 @@ HTTP、公開例のAPIキー、開発用Vault、認証を省いたDTR管理入�
 Ubuntu/WSLのbashで実行します。動作するDockerと`helm`、`kubectl`、`git`、`curl`、`python3`、PyYAMLが前提です。まずリポジトリを取得し、作業ディレクトリへ移動します。
 
 ```bash
-git clone https://github.com/takuma-8trees/tractus-x-data-discovery-handso.git
-cd tractus-x-data-discovery-handso
+git clone https://github.com/takuma-8trees/tractus-x-data-discovery-handson.git
+cd tractus-x-data-discovery-handson
 ```
 
 構築と実験の間はUbuntuターミナルを開いたままにしてください。今回の環境では短い`wsl --exec`呼び出しだけで操作すると、呼び出しの合間にWSLが終了・再起動し、kindコンテナの停止が観測されました。WSL内の`/tmp`も作業資材の保管場所には使いません。
